@@ -90,6 +90,8 @@ class MainActivity3 : ComponentActivity() {
 
     // Custom Component Callback
     private val customComponentCallback = ComponentCallback(
+
+
         onCardBinChanged = { cardMetadata ->
 
             cardScheme = cardMetadata.scheme
