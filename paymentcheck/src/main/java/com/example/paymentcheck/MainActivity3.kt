@@ -43,6 +43,7 @@ import com.checkout.components.interfaces.component.ComponentCallback
 import com.checkout.components.interfaces.component.ComponentOption
 import com.checkout.components.interfaces.component.RememberMeConfiguration
 import com.checkout.components.interfaces.error.CheckoutError
+import com.checkout.components.interfaces.model.CallbackResult
 import com.checkout.components.interfaces.model.ComponentName
 import com.checkout.components.interfaces.model.PayRequestPayload
 import com.checkout.components.interfaces.model.PaymentMethodName
@@ -69,6 +70,9 @@ class MainActivity3 : ComponentActivity() {
     private var isComponentValid by mutableStateOf(false)
     private var isLoading by mutableStateOf(false)
     private var payButtonEnabled by mutableStateOf(false)
+
+    private var cardScheme: String = ""
+    private var cardType: String = ""
     companion object{
         var callSession  = false
     }
@@ -86,6 +90,17 @@ class MainActivity3 : ComponentActivity() {
 
     // Custom Component Callback
     private val customComponentCallback = ComponentCallback(
+        onCardBinChanged = { cardMetadata ->
+
+            cardScheme = cardMetadata.scheme
+            cardType = cardMetadata.cardType!!
+
+            Log.d("CheckoutCard", "Card Scheme: $cardScheme")
+            Log.d("CheckoutCard", "Card Type: $cardType")
+
+            CallbackResult.Accepted
+        },
+
         onReady = { component ->
             uiScope.launch {
                 isComponentValid = component.isValid()
