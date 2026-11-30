@@ -43,17 +43,20 @@ import com.checkout.components.interfaces.component.ComponentCallback
 import com.checkout.components.interfaces.component.ComponentOption
 import com.checkout.components.interfaces.component.RememberMeConfiguration
 import com.checkout.components.interfaces.error.CheckoutError
+import com.checkout.components.interfaces.model.ApiCallResult
 import com.checkout.components.interfaces.model.CallbackResult
 import com.checkout.components.interfaces.model.ComponentName
 import com.checkout.components.interfaces.model.PayRequestPayload
 import com.checkout.components.interfaces.model.PaymentMethodName
 import com.checkout.components.interfaces.model.PaymentSessionResponse
+import org.json.JSONObject
 import com.checkout.components.wallet.wrapper.GooglePayFlowCoordinator
 import com.example.paymentcheck.OnDataPass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,6 +76,10 @@ class MainActivity3 : ComponentActivity() {
 
     private var cardScheme: String = ""
     private var cardType: String = ""
+    private var paymentSessionId: String = ""
+    private var userId: String = ""
+    private var payload: String = ""
+    private var sessionResultSent = false
     companion object{
         var callSession  = false
     }
@@ -83,7 +90,9 @@ class MainActivity3 : ComponentActivity() {
             val resultIntent = Intent()
             resultIntent.putExtra("paymentId", data)
             resultIntent.putExtra("isGooglePay", Google)
+            resultIntent.putExtra("sessionData", payload)
             setResult(RESULT_OK, resultIntent)
+            sessionResultSent = true
             finish()
         }
     }
@@ -124,7 +133,8 @@ class MainActivity3 : ComponentActivity() {
             }else{
                 GooglePayEnabled = false
             }
-        },
+
+         },
         onSuccess = { component, paymentID ->
             isLoading = false
             payButtonEnabled = true
@@ -138,15 +148,33 @@ class MainActivity3 : ComponentActivity() {
             isLoading = false
             payButtonEnabled = true
             isComponentValid = false
-            runOnUiThread {
-                Toast.makeText(
-                    this@MainActivity3,
-                    "Error: ${checkoutError.message}, ${checkoutError.code}",
-                    Toast.LENGTH_LONG
-                ).show()
+            if (!sessionResultSent) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity3,
+                        "Error: ${checkoutError.message}, ${checkoutError.code}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                Log.e("flow component error", "${checkoutError.message}, ${checkoutError.code}")
             }
-
-            Log.e("flow component error", "${checkoutError.message}, ${checkoutError.code}")
+        },
+        handleSubmit = { sessionData ->
+            val payloadObject = JSONObject().apply {
+                put("session_id", paymentSessionId)
+                put("session_data", sessionData)
+                put("scheme", cardScheme.lowercase())
+                val parsedUserId = userId.toLongOrNull()
+                when {
+                    parsedUserId != null -> put("user_id", parsedUserId)
+                    userId.isNotBlank() -> put("user_id", userId)
+                    else -> put("user_id", JSONObject.NULL)
+                }
+            }
+            payload = payloadObject.toString()
+            Log.d("PaymentPayload", payloadObject.toString(2))
+            itemClickedLocation.onITemClick(paymentSessionId, GooglePayEnabled)
+            ApiCallResult.Failure
         }
     )
 
@@ -215,7 +243,9 @@ class MainActivity3 : ComponentActivity() {
             publicKey = it["publicKey"]!!
             email = it["email"]!!
             envValue = it["env"]!!
+            userId = it["user_id"] ?: it["userId"] ?: ""
         }
+        paymentSessionId = id
 
         renderContent(id, paymentSessionToken, paymentSessionSecret, publicKey, email, envValue)
     }
@@ -351,6 +381,8 @@ class MainActivity3 : ComponentActivity() {
                                             isLoading = true
                                             payButtonEnabled = false
                                             flow?.submit()
+                                       
+
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(
