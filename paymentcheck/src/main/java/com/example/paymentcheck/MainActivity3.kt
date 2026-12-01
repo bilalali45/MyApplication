@@ -75,6 +75,7 @@ class MainActivity3 : ComponentActivity() {
     private var payButtonEnabled by mutableStateOf(false)
 
     private var cardScheme: String = ""
+    private var localcardScheme: String = ""
     private var cardType: String = ""
     private var paymentSessionId: String = ""
     private var userId: String = ""
@@ -105,6 +106,7 @@ class MainActivity3 : ComponentActivity() {
 
             cardScheme = cardMetadata.scheme
             cardType = cardMetadata.cardType!!
+            localcardScheme = cardMetadata.schemeLocal!!
 
             Log.d("CheckoutCard", "Card Scheme: $cardScheme")
             Log.d("CheckoutCard", "Card Type: $cardType")
@@ -164,6 +166,8 @@ class MainActivity3 : ComponentActivity() {
                 put("session_id", paymentSessionId)
                 put("session_data", sessionData)
                 put("scheme", cardScheme.lowercase())
+                put("localscheme", localcardScheme.lowercase())
+
                 val parsedUserId = userId.toLongOrNull()
                 when {
                     parsedUserId != null -> put("user_id", parsedUserId)
